@@ -50,7 +50,12 @@ const instructorAssessmentSchema = new mongoose.Schema({
     submittedAt:{
         type:Date,
         default:null
-    }
+    },
+    attempts: {
+    type: Number,
+    default: 0,
+    min: 0
+},
 },{timestamps:true})
 
 const instructorAssessment = mongoose.model('InstructorAssessment',instructorAssessmentSchema)

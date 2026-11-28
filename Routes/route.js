@@ -7,7 +7,8 @@ const roleMiddleware = require('../Middlewares/roleMiddleware')
 const {submitInstructorApplication,getMyInstructorApplication
     ,getAllInstructorApplications,reviewInstructorApplication,submitTeachingDemo
 }=require('../Controllers/instructorApplicationController')
-const {createAssessment,getMyAssessment, submitAssessment}=require('../Controllers/instructorAssessmentController')
+const {createAssessment,getMyAssessment, submitAssessment, getAssessmentResult}=require('../Controllers/instructorAssessmentController')
+const { createCourse,getMyCourses } = require('../Controllers/courseController')
 
 const { sendContactMessage } = require('../Controllers/contactController')
 // protected profile route
@@ -22,6 +23,10 @@ router.post('/contact',sendContactMessage)
 // Instructor application routes
 router.post('/instructor/apply',authMiddleware,submitInstructorApplication)
 router.get('/instructor/my-application',authMiddleware,roleMiddleware('student'),getMyInstructorApplication)
+// Instructor: create a course
+router.post('/instructor/create-course',authMiddleware,roleMiddleware('instructor'),createCourse)
+router.get('/instructor/my-courses',authMiddleware,roleMiddleware('instructor'),getMyCourses)
+
 
 // role based access
 router.get('/student-dashboard', authMiddleware, roleMiddleware('student'), (req, res) => {
@@ -34,9 +39,11 @@ router.get('/admin-dashboard', authMiddleware, roleMiddleware('admin'), (req, re
 router.get('/admin/instructor-applications',authMiddleware,roleMiddleware('admin'),getAllInstructorApplications)
 // Admin:approve or reject an application
 router.patch('/admin/instructor-applications/:applicationId',authMiddleware,roleMiddleware('admin'),reviewInstructorApplication)
+router.get('/admin/assessment/:applicationId',authMiddleware,roleMiddleware('admin'),getAssessmentResult)
 
 router.post('/admin/create-assessment',authMiddleware,roleMiddleware('admin'),createAssessment)
 router.get('/instructor/my-assessment',authMiddleware,getMyAssessment)
 router.post('/instructor/submit-assessment',authMiddleware,submitAssessment)
 router.post('/instructor/submit-demo',authMiddleware,submitTeachingDemo)
+
 module.exports=router
