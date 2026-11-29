@@ -4,6 +4,8 @@ require('./dbConnect/db')
 
 const express=require('express')
 const cors=require('cors')
+const path = require('path')
+
 
 // craeting server instance
 const server=express()
@@ -12,6 +14,8 @@ const server=express()
 server.use(cors())
 const router = require('./routes/route')
 
+// sevrer upload course images
+server.use('/uploads',express.static(path.join(__dirname, 'uploads')))
 // enabling json middleware
 server.use(express.json())
 

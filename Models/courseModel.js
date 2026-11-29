@@ -1,11 +1,39 @@
 const mongoose = require('mongoose')
 
+const lessonSchema = new mongoose.Schema({
+    title: {
+        type: String,
+        required: true,
+        trim: true
+    },
+
+    content: {
+        type: String,
+        default: ''
+    },
+
+    videoUrl: {
+        type: String,
+        default: ''
+    },
+
+    order: {
+        type: Number,
+        default: 0
+    }
+})
+
 const courseSchema = new mongoose.Schema(
     {
         title: {
             type: String,
             required: true,
             trim: true
+        },
+
+        subtitle: {
+            type: String,
+            default: ''
         },
 
         description: {
@@ -21,7 +49,12 @@ const courseSchema = new mongoose.Schema(
 
         level: {
             type: String,
-            enum: ['Beginner', 'Intermediate', 'Advanced', 'All Levels'],
+            enum: [
+                'Beginner',
+                'Intermediate',
+                'Advanced',
+                'All Levels'
+            ],
             default: 'Beginner'
         },
 
@@ -33,23 +66,34 @@ const courseSchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ['draft', 'pending', 'published', 'rejected'],
+            enum: [
+                'draft',
+                'pending',
+                'published',
+                'rejected'
+            ],
             default: 'draft'
         },
-        subtitle: {
-  type: String,
-  default: ''
-},
 
-objectives: {
-  type: [String],
-  default: []
-},
+        objectives: {
+            type: [String],
+            default: []
+        },
 
-requirements: {
-  type: [String],
-  default: []
-},
+        requirements: {
+            type: [String],
+            default: []
+        },
+
+        thumbnail: {
+            type: String,
+            default: ''
+        },
+
+        lessons: {
+            type: [lessonSchema],
+            default: []
+        }
     },
     { timestamps: true }
 )
