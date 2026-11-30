@@ -20,7 +20,12 @@ const lessonSchema = new mongoose.Schema({
     order: {
         type: Number,
         default: 0
-    }
+    },
+    topic: {
+    type: String,
+    default: '',
+    trim: true
+},
 })
 
 const courseSchema = new mongoose.Schema(

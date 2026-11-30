@@ -35,7 +35,12 @@ const quizAttemptSchema = new mongoose.Schema(
         isCorrect: {
           type: Boolean,
           required: true
-        }
+        },
+         confidence: {
+        type: String,
+        enum: ['low', 'medium', 'high'],
+        required: true
+    }
       }
     ],
 

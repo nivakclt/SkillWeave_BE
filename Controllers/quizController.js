@@ -204,15 +204,30 @@ const submitQuizAttempt = async (req, res) => {
       })
     }
 
+    if (answers.length !== quiz.questions.length) {
+      return res.status(400).json({
+        message: 'Please answer all questions'
+      })
+    }
+
     let score = 0
     let totalMarks = 0
+
     const evaluatedAnswers = []
     const seenQuestions = new Set()
+    const validConfidence = ['low', 'medium', 'high']
 
     for (const answer of answers) {
-      const question = quiz.questions.id(
-        answer.questionId
-      )
+      if (
+        !answer ||
+        !mongoose.Types.ObjectId.isValid(answer.questionId)
+      ) {
+        return res.status(400).json({
+          message: 'Invalid question ID'
+        })
+      }
+
+      const question = quiz.questions.id(answer.questionId)
 
       if (!question) {
         return res.status(400).json({
@@ -238,6 +253,12 @@ const submitQuizAttempt = async (req, res) => {
         })
       }
 
+      if (!validConfidence.includes(answer.confidence)) {
+        return res.status(400).json({
+          message: 'Invalid confidence level'
+        })
+      }
+
       seenQuestions.add(questionId)
     }
 
@@ -250,11 +271,8 @@ const submitQuizAttempt = async (req, res) => {
           String(item.questionId) === String(question._id)
       )
 
-      const selectedAnswer =
-        answer?.selectedAnswer ?? -1
-
       const isCorrect =
-        selectedAnswer === question.correctAnswer
+        answer.selectedAnswer === question.correctAnswer
 
       if (isCorrect) {
         score += marks
@@ -262,8 +280,9 @@ const submitQuizAttempt = async (req, res) => {
 
       evaluatedAnswers.push({
         question: question._id,
-        selectedAnswer,
-        isCorrect
+        selectedAnswer: answer.selectedAnswer,
+        isCorrect,
+        confidence: answer.confidence
       })
     }
 
@@ -298,8 +317,155 @@ const submitQuizAttempt = async (req, res) => {
     })
   }
 }
+const getMyQuizAttempts = async (req, res) => {
+  try {
+    const studentId =
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
+
+    if (
+      !studentId ||
+      !mongoose.Types.ObjectId.isValid(studentId)
+    ) {
+      return res.status(401).json({
+        message: 'Valid student ID missing from authentication'
+      })
+    }
+
+    console.log('History student ID:', String(studentId))
+    console.log('Database:', QuizAttempt.db.name)
+    console.log('Collection:', QuizAttempt.collection.name)
+
+    const attempts = await QuizAttempt.find({
+      student: studentId
+    })
+      .populate('quiz', 'title passingScore')
+      .populate('course', 'title')
+      .sort({ createdAt: -1 })
+
+    console.log('Attempts found:', attempts.length)
+
+    return res.status(200).json({
+      message: 'Quiz attempts fetched successfully',
+      attempts
+    })
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Failed to fetch quiz attempts',
+      error: error.message
+    })
+  }
+}
+const getRecoveryInsights = async (req, res) => {
+  try {
+    const studentId =
+      req.user?._id || req.user?.id || req.user?.userId
+
+    if (!studentId) {
+      return res.status(401).json({
+        message: 'Student not authenticated'
+      })
+    }
+
+    const attempts = await QuizAttempt.find({
+      student: studentId
+    })
+      .populate('quiz', 'questions')
+      .populate('course', 'title')
+      .sort({ createdAt: -1 })
+      .lean()
+
+    const grouped = new Map()
+
+    for (const attempt of attempts) {
+      if (!attempt.quiz || !attempt.course) continue
+
+      for (const answer of attempt.answers) {
+        const question = attempt.quiz.questions.find(
+          (q) => String(q._id) === String(answer.question)
+        )
+
+        if (!question) continue
+
+        const topic = question.topic || 'General'
+        const key = `${attempt.course._id}:${topic}`
+
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            name: topic,
+            subject: attempt.course.title,
+            courseId: attempt.course._id,
+            questions: 0,
+            correct: 0,
+            highConfidenceWrong: 0,
+            knownConfidence: 0,
+            tags: new Set()
+          })
+        }
+
+        const item = grouped.get(key)
+
+        item.questions += 1
+
+        if (answer.isCorrect) item.correct += 1
+
+        if (answer.confidence) item.knownConfidence += 1
+
+        if (
+          !answer.isCorrect &&
+          answer.confidence === 'high'
+        ) {
+          item.highConfidenceWrong += 1
+        }
+
+        for (const tag of question.misconceptionTags || []) {
+          item.tags.add(tag)
+        }
+      }
+    }
+
+    const topics = Array.from(grouped.values()).map((item) => {
+      const score = Math.round(
+        (item.correct / item.questions) * 100
+      )
+
+      return {
+        name: item.name,
+        subject: item.subject,
+        courseId: item.courseId,
+        questions: item.questions,
+        score,
+        level:
+          item.highConfidenceWrong > 0
+            ? 'Needs Attention'
+            : score < 70
+              ? 'Needs Practice'
+              : 'Good Understanding',
+        confidence:
+          item.knownConfidence === 0
+            ? 'Confidence not recorded'
+            : item.highConfidenceWrong > 0
+              ? 'High-confidence incorrect answer'
+              : 'Confidence recorded',
+        description:
+          item.highConfidenceWrong > 0
+            ? 'Review this topic and check the reasoning behind incorrect answers.'
+            : 'Review your quiz performance in this topic.',
+        tags: Array.from(item.tags)
+      }
+    })
+
+    return res.status(200).json({ topics })
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message
+    })
+  }
+}
 
 module.exports = {
   createQuiz,
-  getMyQuizzes,publishQuiz,getStudentCourseQuizzes,submitQuizAttempt
+  getMyQuizzes,publishQuiz,getStudentCourseQuizzes,submitQuizAttempt,
+  getMyQuizAttempts,getRecoveryInsights
 }

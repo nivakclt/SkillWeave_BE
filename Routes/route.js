@@ -24,7 +24,7 @@ const { sendContactMessage } = require('../Controllers/contactController')
 const {
   createQuiz,
   getMyQuizzes,
-   publishQuiz,getStudentCourseQuizzes,submitQuizAttempt
+   publishQuiz,getStudentCourseQuizzes,submitQuizAttempt,getMyQuizAttempts,getRecoveryInsights
 } = require('../Controllers/quizController')
 // protected profile route
 router.get('/profile',authMiddleware,getUserProfile)
@@ -155,6 +155,18 @@ router.post(
   authMiddleware,
   roleMiddleware('student'),
   submitQuizAttempt
+)
+router.get(
+  '/student/quiz-attempts',
+  authMiddleware,
+  roleMiddleware('student'),
+  getMyQuizAttempts
+)
+router.get(
+  '/student/recovery-insights',
+  authMiddleware,
+  roleMiddleware('student'),
+  getRecoveryInsights
 )
 
 module.exports=router
