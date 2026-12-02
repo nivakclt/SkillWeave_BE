@@ -1,6 +1,8 @@
 const mongoose = require('mongoose')
 const Enrollment = require('../Models/enrollmentModel')
 const Course = require('../Models/courseModel')
+const { createNotification } = require('./notificationController')
+
 
 const enrollCourse = async (req, res) => {
   try {
@@ -20,10 +22,24 @@ const enrollCourse = async (req, res) => {
       course: course._id
     })
 
+    // Create notification for the course instructor
+    try {
+      await createNotification({
+        recipient: course.instructor,
+        title: 'New Student Enrollment',
+        message: `A new student enrolled in your course: ${course.title}`,
+        type: 'enrollment',
+        link: '/instructor/students'
+      })
+    } catch (notificationError) {
+      console.error('Enrollment notification error:', notificationError)
+    }
+
     return res.status(201).json({
       message: 'Enrolled successfully',
       enrollment
     })
+
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
@@ -31,11 +47,14 @@ const enrollCourse = async (req, res) => {
       })
     }
 
+    console.error('Enrollment error:', error)
+
     return res.status(500).json({
       message: 'Enrollment failed'
     })
   }
 }
+
 
 const getMyEnrollments = async (req, res) => {
   try {

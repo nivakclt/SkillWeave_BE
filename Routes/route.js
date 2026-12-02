@@ -2,7 +2,21 @@ const express = require('express')
 const router = new express.Router()
 const upload = require('../Middlewares/uploadMiddleware')
 
-const {userRegister,userLogin,getUserProfile,forgotPassword,resetPassword} = require ('../Controllers/userController')
+const {
+    getNotifications,
+    getUnreadCount,
+    markNotificationRead,
+    markAllNotificationsRead
+} = require('../Controllers/notificationController')
+const {
+    userRegister,
+    userLogin,
+    getUserProfile,
+    forgotPassword,
+    resetPassword,
+    getInstructorProfile,
+    updateInstructorProfile
+} = require('../Controllers/userController')
 const authMiddleware = require('../Middlewares/authMiddleware')
 const roleMiddleware = require('../Middlewares/roleMiddleware')
 const {submitInstructorApplication,getMyInstructorApplication
@@ -48,9 +62,51 @@ const {
   getMyQuizAttempts,
   getRecoveryInsights
 } = require('../Controllers/quizController')
+// ================= NOTIFICATION ROUTES =================
+
+// Get all notifications
+router.get(
+    '/notifications',
+    authMiddleware,
+    getNotifications
+)
+
+// Get unread notification count
+router.get(
+    '/notifications/unread-count',
+    authMiddleware,
+    getUnreadCount
+)
+
+// Mark one notification as read
+router.put(
+    '/notifications/:id/read',
+    authMiddleware,
+    markNotificationRead
+)
+
+// Mark all notifications as read
+router.put(
+    '/notifications/read-all',
+    authMiddleware,
+    markAllNotificationsRead
+)
 // protected profile route
 router.get('/profile',authMiddleware,getUserProfile)
+// Instructor Profile
+router.get(
+    '/instructor/profile',
+    authMiddleware,
+    roleMiddleware('instructor'),
+    getInstructorProfile
+)
 
+router.put(
+    '/instructor/profile',
+    authMiddleware,
+    roleMiddleware('instructor'),
+    updateInstructorProfile
+)
 router.post('/register',userRegister)
 router.post('/login',userLogin)
 router.post('/forgot-password', forgotPassword)

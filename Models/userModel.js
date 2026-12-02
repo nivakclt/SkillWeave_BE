@@ -30,6 +30,28 @@ const userSchema = new mongoose.Schema({
     resetPasswordExpires:{
         type:Date
     },
+    instructorProfile: {
+    teachingDomain: {
+        type: String,
+        default: ''
+    },
+    qualifications: {
+        type: String,
+        default: ''
+    },
+    experience: {
+        type: String,
+        default: ''
+    },
+    portfolioUrl: {
+        type: String,
+        default: ''
+    },
+    teachingIntroduction: {
+        type: String,
+        default: ''
+    }
+}
     
 })
 const users = mongoose.model('users',userSchema)

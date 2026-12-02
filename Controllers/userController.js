@@ -1,6 +1,6 @@
 const users = require('../Models/userModel')
 const bcrypt = require("bcryptjs")
-
+const InstructorApplication = require('../Models/instructorApplicationModel')
 const jwt = require("jsonwebtoken")
 
 const crypto = require('crypto')
@@ -167,5 +167,136 @@ const resetPassword = async(req,res)=>{
         return res.status(500).json('Internal Server Error')
     }
 }
+// Get Instructor Profile
+const getInstructorProfile = async (req, res) => {
+    try {
+        const user = await users.findById(req.user.userId).select('-password')
 
-module.exports={userRegister,userLogin,getUserProfile,forgotPassword,resetPassword}
+        if (!user) {
+            return res.status(404).json({
+                message: 'User Not Found'
+            })
+        }
+
+        // Get the original approved application
+        const application = await InstructorApplication.findOne({
+            applicant: user._id,
+            status: 'approved'
+        })
+
+        if (!application) {
+            return res.status(404).json({
+                message: 'Approved instructor application not found'
+            })
+        }
+
+        // Initialize profile from the original application if needed
+        const profile = user.instructorProfile || {}
+
+        if (!profile.teachingDomain) {
+            user.instructorProfile = {
+                teachingDomain: application.teachingDomain,
+                qualifications: application.qualifications,
+                experience: application.experience,
+                portfolioUrl: application.portfolioUrl,
+                teachingIntroduction: application.teachingIntroduction
+            }
+
+            await user.save()
+        }
+
+        res.status(200).json({
+            message: 'Instructor Profile Fetched Successfully',
+            user
+        })
+
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({
+            message: 'Internal Server Error'
+        })
+    }
+}
+
+
+// Update Instructor Profile
+const updateInstructorProfile = async (req, res) => {
+    try {
+        const {
+            name,
+            teachingDomain,
+            qualifications,
+            experience,
+            portfolioUrl,
+            teachingIntroduction
+        } = req.body
+
+        const user = await users.findById(req.user.userId)
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User Not Found'
+            })
+        }
+
+        const validDomains = [
+            'Software & Web Development',
+            'Cybersecurity',
+            'Networking & Infrastructure',
+            'Cloud Computing & DevOps',
+            'Data Science & AI',
+            'UI/UX Design',
+            'Database Management',
+            'Software Testing & QA'
+        ]
+
+        if (teachingDomain && !validDomains.includes(teachingDomain)) {
+            return res.status(400).json({
+                message: 'Invalid Teaching Domain'
+            })
+        }
+
+        if (name !== undefined) {
+            if (!name.trim()) {
+                return res.status(400).json({
+                    message: 'Name cannot be empty'
+                })
+            }
+
+            user.name = name.trim()
+        }
+
+        user.instructorProfile = {
+            ...user.instructorProfile?.toObject?.() || user.instructorProfile || {},
+            ...(teachingDomain !== undefined && { teachingDomain }),
+            ...(qualifications !== undefined && { qualifications }),
+            ...(experience !== undefined && { experience }),
+            ...(portfolioUrl !== undefined && { portfolioUrl }),
+            ...(teachingIntroduction !== undefined && { teachingIntroduction })
+        }
+
+        await user.save()
+
+        const updatedUser = await users.findById(user._id).select('-password')
+
+        res.status(200).json({
+            message: 'Instructor Profile Updated Successfully',
+            user: updatedUser
+        })
+
+    } catch (error) {
+        console.log(error)
+        res.status(500).json({
+            message: 'Internal Server Error'
+        })
+    }
+}
+module.exports = {
+    userRegister,
+    userLogin,
+    getUserProfile,
+    forgotPassword,
+    resetPassword,
+    getInstructorProfile,
+    updateInstructorProfile
+}
