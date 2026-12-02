@@ -9,11 +9,25 @@ const {submitInstructorApplication,getMyInstructorApplication
     ,getAllInstructorApplications,reviewInstructorApplication,submitTeachingDemo
 }=require('../Controllers/instructorApplicationController')
 const {createAssessment,getMyAssessment, submitAssessment, getAssessmentResult}=require('../Controllers/instructorAssessmentController')
-const { createCourse,getMyCourses, getPendingCourses, reviewCourse,getPublishedCourses,updateCourseLessons,getEnrolledCourse } = require('../Controllers/courseController')
+const {
+  createCourse,
+  getMyCourses,
+  getCourseForEdit,
+  updateCourse,
+  deleteCourse,
+  getPendingCourses,
+  reviewCourse,
+  getPublishedCourses,
+  updateCourseLessons,
+  getEnrolledCourse,
+  getInstructorDashboard
+} = require('../Controllers/courseController')
 const { getAdminDashboardStats } = require('../Controllers/adminController')
 const {
   enrollCourse,
-  getMyEnrollments,completeLesson
+  getMyEnrollments,
+  completeLesson,
+  getInstructorStudents
 } = require('../Controllers/enrollmentController')
 const {
   recordActivity,
@@ -24,7 +38,15 @@ const { sendContactMessage } = require('../Controllers/contactController')
 const {
   createQuiz,
   getMyQuizzes,
-   publishQuiz,getStudentCourseQuizzes,submitQuizAttempt,getMyQuizAttempts,getRecoveryInsights
+  getQuizById,
+  updateQuiz,
+  toggleQuizStatus,
+  deleteQuiz,
+  publishQuiz,
+  getStudentCourseQuizzes,
+  submitQuizAttempt,
+  getMyQuizAttempts,
+  getRecoveryInsights
 } = require('../Controllers/quizController')
 // protected profile route
 router.get('/profile',authMiddleware,getUserProfile)
@@ -72,7 +94,81 @@ router.patch(
   roleMiddleware('instructor'),
   publishQuiz
 )
+// Get one quiz for viewing or editing
+router.get(
+  '/instructor/quizzes/:quizId',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  getQuizById
+)
 
+// Update an existing quiz
+router.put(
+  '/instructor/quizzes/:quizId',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  updateQuiz
+)
+
+// Publish or unpublish a quiz
+router.patch(
+  '/instructor/quizzes/:quizId/status',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  toggleQuizStatus
+)
+
+// Delete a quiz
+router.delete(
+  '/instructor/quizzes/:quizId',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  deleteQuiz
+)
+// Instructor dashboard
+router.get(
+  '/instructor/dashboard-stats',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  getInstructorDashboard
+)
+// Instructor course management
+router.post(
+  '/instructor/create-course',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  upload.single('thumbnail'),
+  createCourse
+)
+
+router.get(
+  '/instructor/courses/:id',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  getCourseForEdit
+)
+
+router.put(
+  '/instructor/courses/:id',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  upload.single('thumbnail'),
+  updateCourse
+)
+
+router.delete(
+  '/instructor/courses/:id',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  deleteCourse
+)
+// Instructor: view enrolled students
+router.get(
+  '/instructor/students',
+  authMiddleware,
+  roleMiddleware('instructor'),
+  getInstructorStudents
+)
 // role based access
 router.get('/student-dashboard', authMiddleware, roleMiddleware('student'), (req, res) => {
     res.status(200).json("Welcome to Student Dashboard")

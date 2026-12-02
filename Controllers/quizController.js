@@ -41,7 +41,6 @@ if (!course) {
     })
   }
 }
-
 const getMyQuizzes = async (req, res) => {
   try {
     const instructorId =
@@ -57,13 +56,189 @@ const getMyQuizzes = async (req, res) => {
 
     const quizzes = await Quiz.find({
       instructor: instructorId
-    }).sort({ createdAt: -1 })
+    })
+      .populate('course', 'title')
+      .sort({ createdAt: -1 })
 
     return res.status(200).json({ quizzes })
   } catch (error) {
     return res.status(500).json({
       message: error.message
     })
+  }
+}
+
+const getQuizById = async (req, res) => {
+  try {
+    const instructorId =
+      req.user?._id || req.user?.id || req.user?.userId
+
+    const { quizId } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz ID' })
+    }
+
+    const quiz = await Quiz.findOne({
+      _id: quizId,
+      instructor: instructorId
+    }).populate('course', 'title')
+
+    if (!quiz) {
+      return res.status(404).json({
+        message: 'Quiz not found or not owned by you'
+      })
+    }
+
+    return res.status(200).json({ quiz })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+const updateQuiz = async (req, res) => {
+  try {
+    const instructorId =
+      req.user?._id || req.user?.id || req.user?.userId
+
+    const { quizId } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz ID' })
+    }
+
+    const quiz = await Quiz.findOne({
+      _id: quizId,
+      instructor: instructorId
+    })
+
+    if (!quiz) {
+      return res.status(404).json({
+        message: 'Quiz not found or not owned by you'
+      })
+    }
+
+    const {
+      title,
+      description,
+      category,
+      course,
+      duration,
+      passingScore,
+      questions
+    } = req.body
+
+    if (course) {
+      const ownedCourse = await Course.findOne({
+        _id: course,
+        instructor: instructorId
+      })
+
+      if (!ownedCourse) {
+        return res.status(404).json({
+          message: 'Course not found or not owned by you'
+        })
+      }
+    }
+
+    if (questions !== undefined && !Array.isArray(questions)) {
+      return res.status(400).json({
+        message: 'Questions must be an array'
+      })
+    }
+
+    if (questions !== undefined && questions.length === 0) {
+      return res.status(400).json({
+        message: 'A quiz must contain at least one question'
+      })
+    }
+
+    if (title !== undefined) quiz.title = title
+    if (description !== undefined) quiz.description = description
+    if (category !== undefined) quiz.category = category
+    if (course !== undefined) quiz.course = course
+    if (duration !== undefined) quiz.duration = Number(duration)
+    if (passingScore !== undefined) {
+      quiz.passingScore = Number(passingScore)
+    }
+    if (questions !== undefined) quiz.questions = questions
+
+    await quiz.save()
+
+    return res.status(200).json({
+      message: 'Quiz updated successfully',
+      quiz
+    })
+  } catch (error) {
+    return res.status(400).json({ message: error.message })
+  }
+}
+
+const toggleQuizStatus = async (req, res) => {
+  try {
+    const instructorId =
+      req.user?._id || req.user?.id || req.user?.userId
+
+    const { quizId } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz ID' })
+    }
+
+    const quiz = await Quiz.findOne({
+      _id: quizId,
+      instructor: instructorId
+    })
+
+    if (!quiz) {
+      return res.status(404).json({
+        message: 'Quiz not found or not owned by you'
+      })
+    }
+
+    quiz.status = quiz.status === 'published' ? 'draft' : 'published'
+    await quiz.save()
+
+    return res.status(200).json({
+      message: `Quiz ${quiz.status} successfully`,
+      quiz
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+const deleteQuiz = async (req, res) => {
+  try {
+    const instructorId =
+      req.user?._id || req.user?.id || req.user?.userId
+
+    const { quizId } = req.params
+
+    if (!mongoose.Types.ObjectId.isValid(quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz ID' })
+    }
+
+    const quiz = await Quiz.findOne({
+      _id: quizId,
+      instructor: instructorId
+    })
+
+    if (!quiz) {
+      return res.status(404).json({
+        message: 'Quiz not found or not owned by you'
+      })
+    }
+
+    // Remove attempts associated with this quiz as well.
+    await QuizAttempt.deleteMany({ quiz: quiz._id })
+    await quiz.deleteOne()
+
+    return res.status(200).json({
+      message: 'Quiz and its attempts deleted successfully'
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
   }
 }
 const publishQuiz = async (req, res) => {
@@ -466,6 +641,14 @@ const getRecoveryInsights = async (req, res) => {
 
 module.exports = {
   createQuiz,
-  getMyQuizzes,publishQuiz,getStudentCourseQuizzes,submitQuizAttempt,
-  getMyQuizAttempts,getRecoveryInsights
+  getMyQuizzes,
+  getQuizById,
+  updateQuiz,
+  toggleQuizStatus,
+  deleteQuiz,
+  publishQuiz,
+  getStudentCourseQuizzes,
+  submitQuizAttempt,
+  getMyQuizAttempts,
+  getRecoveryInsights
 }
