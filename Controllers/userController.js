@@ -95,6 +95,101 @@ const getUserProfile = async (req, res) => {
     }
 }
 
+// Update Student Profile
+const updateUserProfile = async (req, res) => {
+    try {
+        const {
+            name,
+            phone,
+            location,
+            education,
+            bio
+        } = req.body
+
+        const user = await users.findById(req.user.userId)
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User Not Found'
+            })
+        }
+
+        // Validate name
+        if (name !== undefined) {
+            if (typeof name !== 'string' || !name.trim()) {
+                return res.status(400).json({
+                    message: 'Full name is required'
+                })
+            }
+
+            user.name = name.trim()
+        }
+
+        // Validate and update phone
+        if (phone !== undefined) {
+            if (typeof phone !== 'string' || phone.length > 20) {
+                return res.status(400).json({
+                    message: 'Please enter a valid phone number'
+                })
+            }
+
+            user.phone = phone.trim()
+        }
+
+        // Update location
+        if (location !== undefined) {
+            if (typeof location !== 'string' || location.length > 100) {
+                return res.status(400).json({
+                    message: 'Location must be under 100 characters'
+                })
+            }
+
+            user.location = location.trim()
+        }
+
+        // Update education
+        if (education !== undefined) {
+            if (typeof education !== 'string' || education.length > 150) {
+                return res.status(400).json({
+                    message: 'Education must be under 150 characters'
+                })
+            }
+
+            user.education = education.trim()
+        }
+
+        // Update bio
+        if (bio !== undefined) {
+            if (typeof bio !== 'string' || bio.length > 500) {
+                return res.status(400).json({
+                    message: 'Bio must be under 500 characters'
+                })
+            }
+
+            user.bio = bio.trim()
+        }
+
+        await user.save()
+
+        const updatedUser = await users
+            .findById(user._id)
+            .select('-password')
+
+        return res.status(200).json({
+            message: 'Profile Updated Successfully',
+            user: updatedUser
+        })
+
+    } catch (error) {
+        console.error('Update profile error:', error)
+
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        })
+    }
+}
+
+
 // forgotPassword
 const forgotPassword = async(req,res)=>{
     try{
@@ -291,10 +386,12 @@ const updateInstructorProfile = async (req, res) => {
         })
     }
 }
+
 module.exports = {
     userRegister,
     userLogin,
     getUserProfile,
+    updateUserProfile,
     forgotPassword,
     resetPassword,
     getInstructorProfile,

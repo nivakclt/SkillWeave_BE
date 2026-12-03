@@ -1,8 +1,13 @@
+
 const Quiz = require('../Models/quizModel')
 const Course = require('../Models/courseModel')
 const mongoose = require('mongoose')
 const Enrollment = require('../Models/enrollmentModel')
 const QuizAttempt = require('../Models/quizAttemptModel')
+
+// ==========================================
+// CREATE QUIZ
+// ==========================================
 
 const createQuiz = async (req, res) => {
   try {
@@ -16,16 +21,18 @@ const createQuiz = async (req, res) => {
         message: 'Instructor ID missing from authentication'
       })
     }
-    const course = await Course.findOne({
-  _id: req.body.course,
-  instructor: instructorId
-})
 
-if (!course) {
-  return res.status(404).json({
-    message: 'Course not found or not owned by you'
-  })
-}
+    const course = await Course.findOne({
+      _id: req.body.course,
+      instructor: instructorId
+    })
+
+    if (!course) {
+      return res.status(404).json({
+        message: 'Course not found or not owned by you'
+      })
+    }
+
     const quiz = await Quiz.create({
       ...req.body,
       instructor: instructorId
@@ -41,6 +48,11 @@ if (!course) {
     })
   }
 }
+
+// ==========================================
+// GET INSTRUCTOR QUIZZES
+// ==========================================
+
 const getMyQuizzes = async (req, res) => {
   try {
     const instructorId =
@@ -68,15 +80,23 @@ const getMyQuizzes = async (req, res) => {
   }
 }
 
+// ==========================================
+// GET QUIZ BY ID
+// ==========================================
+
 const getQuizById = async (req, res) => {
   try {
     const instructorId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     const { quizId } = req.params
 
     if (!mongoose.Types.ObjectId.isValid(quizId)) {
-      return res.status(400).json({ message: 'Invalid quiz ID' })
+      return res.status(400).json({
+        message: 'Invalid quiz ID'
+      })
     }
 
     const quiz = await Quiz.findOne({
@@ -92,19 +112,29 @@ const getQuizById = async (req, res) => {
 
     return res.status(200).json({ quiz })
   } catch (error) {
-    return res.status(500).json({ message: error.message })
+    return res.status(500).json({
+      message: error.message
+    })
   }
 }
+
+// ==========================================
+// UPDATE QUIZ
+// ==========================================
 
 const updateQuiz = async (req, res) => {
   try {
     const instructorId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     const { quizId } = req.params
 
     if (!mongoose.Types.ObjectId.isValid(quizId)) {
-      return res.status(400).json({ message: 'Invalid quiz ID' })
+      return res.status(400).json({
+        message: 'Invalid quiz ID'
+      })
     }
 
     const quiz = await Quiz.findOne({
@@ -141,13 +171,19 @@ const updateQuiz = async (req, res) => {
       }
     }
 
-    if (questions !== undefined && !Array.isArray(questions)) {
+    if (
+      questions !== undefined &&
+      !Array.isArray(questions)
+    ) {
       return res.status(400).json({
         message: 'Questions must be an array'
       })
     }
 
-    if (questions !== undefined && questions.length === 0) {
+    if (
+      questions !== undefined &&
+      questions.length === 0
+    ) {
       return res.status(400).json({
         message: 'A quiz must contain at least one question'
       })
@@ -158,10 +194,14 @@ const updateQuiz = async (req, res) => {
     if (category !== undefined) quiz.category = category
     if (course !== undefined) quiz.course = course
     if (duration !== undefined) quiz.duration = Number(duration)
+
     if (passingScore !== undefined) {
       quiz.passingScore = Number(passingScore)
     }
-    if (questions !== undefined) quiz.questions = questions
+
+    if (questions !== undefined) {
+      quiz.questions = questions
+    }
 
     await quiz.save()
 
@@ -170,19 +210,29 @@ const updateQuiz = async (req, res) => {
       quiz
     })
   } catch (error) {
-    return res.status(400).json({ message: error.message })
+    return res.status(400).json({
+      message: error.message
+    })
   }
 }
+
+// ==========================================
+// TOGGLE QUIZ STATUS
+// ==========================================
 
 const toggleQuizStatus = async (req, res) => {
   try {
     const instructorId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     const { quizId } = req.params
 
     if (!mongoose.Types.ObjectId.isValid(quizId)) {
-      return res.status(400).json({ message: 'Invalid quiz ID' })
+      return res.status(400).json({
+        message: 'Invalid quiz ID'
+      })
     }
 
     const quiz = await Quiz.findOne({
@@ -196,7 +246,9 @@ const toggleQuizStatus = async (req, res) => {
       })
     }
 
-    quiz.status = quiz.status === 'published' ? 'draft' : 'published'
+    quiz.status =
+      quiz.status === 'published' ? 'draft' : 'published'
+
     await quiz.save()
 
     return res.status(200).json({
@@ -204,19 +256,29 @@ const toggleQuizStatus = async (req, res) => {
       quiz
     })
   } catch (error) {
-    return res.status(500).json({ message: error.message })
+    return res.status(500).json({
+      message: error.message
+    })
   }
 }
+
+// ==========================================
+// DELETE QUIZ
+// ==========================================
 
 const deleteQuiz = async (req, res) => {
   try {
     const instructorId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     const { quizId } = req.params
 
     if (!mongoose.Types.ObjectId.isValid(quizId)) {
-      return res.status(400).json({ message: 'Invalid quiz ID' })
+      return res.status(400).json({
+        message: 'Invalid quiz ID'
+      })
     }
 
     const quiz = await Quiz.findOne({
@@ -230,21 +292,32 @@ const deleteQuiz = async (req, res) => {
       })
     }
 
-    // Remove attempts associated with this quiz as well.
-    await QuizAttempt.deleteMany({ quiz: quiz._id })
+    await QuizAttempt.deleteMany({
+      quiz: quiz._id
+    })
+
     await quiz.deleteOne()
 
     return res.status(200).json({
       message: 'Quiz and its attempts deleted successfully'
     })
   } catch (error) {
-    return res.status(500).json({ message: error.message })
+    return res.status(500).json({
+      message: error.message
+    })
   }
 }
+
+// ==========================================
+// PUBLISH QUIZ
+// ==========================================
+
 const publishQuiz = async (req, res) => {
   try {
     const instructorId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     if (!instructorId) {
       return res.status(401).json({
@@ -276,10 +349,17 @@ const publishQuiz = async (req, res) => {
     })
   }
 }
+
+// ==========================================
+// GET STUDENT COURSE QUIZZES
+// ==========================================
+
 const getStudentCourseQuizzes = async (req, res) => {
   try {
     const studentId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     const { courseId } = req.params
 
@@ -307,11 +387,11 @@ const getStudentCourseQuizzes = async (req, res) => {
     }
 
     const quizzes = await Quiz.find({
-  course: courseId,
-  status: 'published'
-})
-  .select('-questions.correctAnswer -questions.misconceptionTags')
-  .lean()
+      course: courseId,
+      status: 'published'
+    })
+      .select('-questions.correctAnswer -questions.misconceptionTags')
+      .lean()
 
     return res.status(200).json({
       message: 'Course quizzes fetched successfully',
@@ -323,6 +403,11 @@ const getStudentCourseQuizzes = async (req, res) => {
     })
   }
 }
+
+// ==========================================
+// SUBMIT QUIZ ATTEMPT
+// ==========================================
+
 const submitQuizAttempt = async (req, res) => {
   try {
     const studentId =
@@ -442,7 +527,7 @@ const submitQuizAttempt = async (req, res) => {
       totalMarks += marks
 
       const answer = answers.find(
-        (item) =>
+        item =>
           String(item.questionId) === String(question._id)
       )
 
@@ -492,6 +577,11 @@ const submitQuizAttempt = async (req, res) => {
     })
   }
 }
+
+// ==========================================
+// GET STUDENT QUIZ HISTORY
+// ==========================================
+
 const getMyQuizAttempts = async (req, res) => {
   try {
     const studentId =
@@ -508,18 +598,17 @@ const getMyQuizAttempts = async (req, res) => {
       })
     }
 
-    console.log('History student ID:', String(studentId))
-    console.log('Database:', QuizAttempt.db.name)
-    console.log('Collection:', QuizAttempt.collection.name)
-
     const attempts = await QuizAttempt.find({
       student: studentId
     })
-      .populate('quiz', 'title passingScore')
+      .populate({
+        path: 'quiz',
+        select: 'title passingScore questions',
+        options: { strictPopulate: false }
+      })
       .populate('course', 'title')
       .sort({ createdAt: -1 })
-
-    console.log('Attempts found:', attempts.length)
+      .lean()
 
     return res.status(200).json({
       message: 'Quiz attempts fetched successfully',
@@ -532,10 +621,16 @@ const getMyQuizAttempts = async (req, res) => {
     })
   }
 }
+
+// ==========================================
+// GET STUDENT LEARNING RECOVERY INSIGHTS
+// ==========================================
 const getRecoveryInsights = async (req, res) => {
   try {
     const studentId =
-      req.user?._id || req.user?.id || req.user?.userId
+      req.user?._id ||
+      req.user?.id ||
+      req.user?.userId
 
     if (!studentId) {
       return res.status(401).json({
@@ -553,12 +648,89 @@ const getRecoveryInsights = async (req, res) => {
 
     const grouped = new Map()
 
+    // Process every quiz attempt
     for (const attempt of attempts) {
       if (!attempt.quiz || !attempt.course) continue
 
+      // Temporarily group questions by topic within this attempt
+      const attemptTopics = new Map()
+
       for (const answer of attempt.answers) {
         const question = attempt.quiz.questions.find(
-          (q) => String(q._id) === String(answer.question)
+          q => String(q._id) === String(answer.question)
+        )
+
+        if (!question) continue
+
+        const topic = question.topic || 'General'
+
+        const key = `${attempt.course._id}:${topic}`
+
+        if (!attemptTopics.has(key)) {
+          attemptTopics.set(key, {
+            name: topic,
+            subject: attempt.course.title,
+            courseId: attempt.course._id,
+            questions: 0,
+            correct: 0
+          })
+        }
+
+        const topicAttempt = attemptTopics.get(key)
+
+        topicAttempt.questions += 1
+
+        if (answer.isCorrect) {
+          topicAttempt.correct += 1
+        }
+      }
+
+      // Merge this attempt's topic results into overall topic data
+      for (const [key, topicAttempt] of attemptTopics) {
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            name: topicAttempt.name,
+            subject: topicAttempt.subject,
+            courseId: topicAttempt.courseId,
+
+            questions: 0,
+            correct: 0,
+
+            lowConfidenceWrong: 0,
+            mediumConfidenceWrong: 0,
+            highConfidenceWrong: 0,
+            knownConfidence: 0,
+
+            tags: new Set(),
+            attemptHistory: []
+          })
+        }
+
+        const item = grouped.get(key)
+
+        item.questions += topicAttempt.questions
+        item.correct += topicAttempt.correct
+
+        // Calculate this topic's score in this particular attempt
+        const attemptScore = Math.round(
+          (topicAttempt.correct / topicAttempt.questions) * 100
+        )
+
+        item.attemptHistory.push({
+          attemptId: attempt._id,
+          date: attempt.createdAt,
+          score: attemptScore,
+          questions: topicAttempt.questions,
+          correctAnswers: topicAttempt.correct,
+          incorrectAnswers:
+            topicAttempt.questions - topicAttempt.correct
+        })
+      }
+
+      // Process confidence and misconception information
+      for (const answer of attempt.answers) {
+        const question = attempt.quiz.questions.find(
+          q => String(q._id) === String(answer.question)
         )
 
         if (!question) continue
@@ -566,78 +738,169 @@ const getRecoveryInsights = async (req, res) => {
         const topic = question.topic || 'General'
         const key = `${attempt.course._id}:${topic}`
 
-        if (!grouped.has(key)) {
-          grouped.set(key, {
-            name: topic,
-            subject: attempt.course.title,
-            courseId: attempt.course._id,
-            questions: 0,
-            correct: 0,
-            highConfidenceWrong: 0,
-            knownConfidence: 0,
-            tags: new Set()
-          })
-        }
-
         const item = grouped.get(key)
 
-        item.questions += 1
+        if (!item) continue
 
-        if (answer.isCorrect) item.correct += 1
+        if (!answer.isCorrect) {
+          if (answer.confidence === 'low') {
+            item.lowConfidenceWrong += 1
+          }
 
-        if (answer.confidence) item.knownConfidence += 1
+          if (answer.confidence === 'medium') {
+            item.mediumConfidenceWrong += 1
+          }
 
-        if (
-          !answer.isCorrect &&
-          answer.confidence === 'high'
-        ) {
-          item.highConfidenceWrong += 1
+          if (answer.confidence === 'high') {
+            item.highConfidenceWrong += 1
+          }
+
+          // Store misconception tags only for incorrect answers
+          for (const tag of question.misconceptionTags || []) {
+            item.tags.add(tag)
+          }
         }
 
-        for (const tag of question.misconceptionTags || []) {
-          item.tags.add(tag)
+        if (answer.confidence) {
+          item.knownConfidence += 1
         }
       }
     }
 
-    const topics = Array.from(grouped.values()).map((item) => {
+    // Prepare final topic insights
+    const topics = Array.from(grouped.values()).map(item => {
       const score = Math.round(
         (item.correct / item.questions) * 100
       )
+
+      // Sort attempts from oldest to newest
+      const attemptHistory = item.attemptHistory.sort(
+        (a, b) =>
+          new Date(a.date) - new Date(b.date)
+      )
+
+      const attemptCount = attemptHistory.length
+
+      const latestAttempt =
+        attemptHistory[attemptCount - 1]
+
+      const previousAttempt =
+        attemptCount >= 2
+          ? attemptHistory[attemptCount - 2]
+          : null
+
+      const latestScore = latestAttempt?.score ?? null
+
+      const previousScore = previousAttempt?.score ?? null
+
+      const scoreImprovement =
+        previousScore !== null && latestScore !== null
+          ? latestScore - previousScore
+          : null
+
+      // Determine recovery progress
+      let recoveryStatus
+
+      if (attemptCount < 2) {
+        recoveryStatus = 'Not Retried'
+      } else if (scoreImprovement > 0) {
+        recoveryStatus = 'Improved'
+      } else if (scoreImprovement < 0) {
+        recoveryStatus = 'Declined'
+      } else {
+        recoveryStatus = 'No Change'
+      }
+
+      // Existing misconception classification
+      let fingerprintType
+      let level
+      let description
+
+      if (item.highConfidenceWrong > 0) {
+        fingerprintType = 'Misconception Detected'
+        level = 'Needs Attention'
+
+        description =
+          'You answered incorrectly despite having high confidence. Review the underlying concepts and reasoning.'
+      } else if (item.lowConfidenceWrong > 0) {
+        fingerprintType = 'Knowledge Gap'
+        level = 'Needs Practice'
+
+        description =
+          'Your low-confidence incorrect answers suggest that some concepts need more revision.'
+      } else if (item.mediumConfidenceWrong > 0) {
+        fingerprintType = 'Uncertain Understanding'
+        level = 'Needs Practice'
+
+        description =
+          'Your answers suggest partial understanding. Practise this topic to strengthen your knowledge.'
+      } else if (score < 70) {
+        fingerprintType = 'Needs More Practice'
+        level = 'Needs Practice'
+
+        description =
+          'Your assessment score indicates that additional practice may improve your understanding.'
+      } else {
+        fingerprintType = 'Good Understanding'
+        level = 'Good Understanding'
+
+        description =
+          'You answered the assessed questions correctly. Continue practising to maintain your understanding.'
+      }
 
       return {
         name: item.name,
         subject: item.subject,
         courseId: item.courseId,
+
+        // Existing fields
         questions: item.questions,
         score,
-        level:
-          item.highConfidenceWrong > 0
-            ? 'Needs Attention'
-            : score < 70
-              ? 'Needs Practice'
-              : 'Good Understanding',
+        level,
+        fingerprintType,
+
         confidence:
           item.knownConfidence === 0
             ? 'Confidence not recorded'
-            : item.highConfidenceWrong > 0
-              ? 'High-confidence incorrect answer'
-              : 'Confidence recorded',
-        description:
-          item.highConfidenceWrong > 0
-            ? 'Review this topic and check the reasoning behind incorrect answers.'
-            : 'Review your quiz performance in this topic.',
-        tags: Array.from(item.tags)
+            : fingerprintType,
+
+        confidenceBreakdown: {
+          low: item.lowConfidenceWrong,
+          medium: item.mediumConfidenceWrong,
+          high: item.highConfidenceWrong
+        },
+
+        correctAnswers: item.correct,
+        incorrectAnswers: item.questions - item.correct,
+
+        description,
+        tags: Array.from(item.tags),
+
+        // New recovery progress fields
+        attemptCount,
+        previousScore,
+        latestScore,
+        scoreImprovement,
+        recoveryStatus,
+        attemptHistory
       }
     })
 
-    return res.status(200).json({ topics })
+    return res.status(200).json({
+      topics
+    })
+
   } catch (error) {
+    console.error('Recovery insights error:', error)
+
     return res.status(500).json({
       message: error.message
     })
   }
 }
+// ==========================================
+// EXPORT CONTROLLERS
+// ==========================================
 
 module.exports = {
   createQuiz,

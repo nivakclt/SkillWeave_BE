@@ -12,6 +12,7 @@ const {
     userRegister,
     userLogin,
     getUserProfile,
+    updateUserProfile,
     forgotPassword,
     resetPassword,
     getInstructorProfile,
@@ -320,5 +321,13 @@ router.get(
   roleMiddleware('student'),
   getRecoveryInsights
 )
+// Student Profile
+router.get('/profile', authMiddleware, getUserProfile)
 
+router.patch(
+  '/profile',
+  authMiddleware,
+  roleMiddleware('student'),
+  updateUserProfile
+)
 module.exports=router
