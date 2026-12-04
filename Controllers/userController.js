@@ -51,6 +51,7 @@ const userLogin = async(req,res)=>{
         if(!existingUser){
             return res.status(404).json("User Not Found")
         }
+        
         // comparing password
         const isPasswordMatch = await bcrypt.compare(password,existingUser.password)
         if(!isPasswordMatch){

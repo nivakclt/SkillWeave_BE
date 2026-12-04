@@ -1,7 +1,10 @@
 const express = require('express')
 const router = new express.Router()
 const upload = require('../Middlewares/uploadMiddleware')
-
+const {
+  getAllUsers,
+  getUserById
+} = require('../Controllers/adminUserController')
 const {
     getNotifications,
     getUnreadCount,
@@ -35,7 +38,8 @@ const {
   getPublishedCourses,
   updateCourseLessons,
   getEnrolledCourse,
-  getInstructorDashboard
+  getInstructorDashboard,
+  getAdminCourses
 } = require('../Controllers/courseController')
 const { getAdminDashboardStats } = require('../Controllers/adminController')
 const {
@@ -233,13 +237,27 @@ router.get('/student-dashboard', authMiddleware, roleMiddleware('student'), (req
 router.get('/admin-dashboard', authMiddleware, roleMiddleware('admin'), (req, res) => {
     res.status(200).json("Welcome to Admin Dashboard")
 })
+// Admin User Management
+router.get(
+  '/admin/users',
+  authMiddleware,
+  roleMiddleware('admin'),
+  getAllUsers
+)
 
+router.get(
+  '/admin/users/:id',
+  authMiddleware,
+  roleMiddleware('admin'),
+  getUserById
+)
 // Admin :view all instructor application
 router.get('/admin/instructor-applications',authMiddleware,roleMiddleware('admin'),getAllInstructorApplications)
 // Admin:approve or reject an application
 router.patch('/admin/instructor-applications/:applicationId',authMiddleware,roleMiddleware('admin'),reviewInstructorApplication)
 router.get('/admin/assessment/:applicationId',authMiddleware,roleMiddleware('admin'),getAssessmentResult)
 router.get('/admin/pending-courses',authMiddleware,roleMiddleware('admin'),getPendingCourses)
+router.get('/admin/courses',authMiddleware,roleMiddleware('admin'),getAdminCourses)
 router.patch('/admin/courses/:id/review',authMiddleware,roleMiddleware('admin'),reviewCourse)
 router.get(
   '/admin/dashboard-stats',

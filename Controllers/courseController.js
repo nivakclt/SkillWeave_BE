@@ -420,7 +420,38 @@ const getPendingCourses = async (req, res) => {
     })
   }
 }
+// Admin: get courses by status
+const getAdminCourses = async (req, res) => {
+  try {
+    const { status } = req.query
 
+    const allowedStatuses = [
+      'pending',
+      'published',
+      'rejected'
+    ]
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        message: 'Invalid course status'
+      })
+    }
+
+    const courses = await Course.find({ status })
+      .populate('instructor', 'name email')
+      .sort({ createdAt: -1 })
+
+    return res.status(200).json({
+      courses
+    })
+  } catch (error) {
+    console.error('Get admin courses error:', error)
+
+    return res.status(500).json({
+      message: 'Failed to fetch courses'
+    })
+  }
+}
 // Admin: approve or reject course
 const reviewCourse = async (req, res) => {
   try {
@@ -627,6 +658,7 @@ const getInstructorDashboard = async (req, res) => {
       message: 'Failed to fetch instructor dashboard'
     })
   }
+  
 }
 
 module.exports = {
@@ -637,6 +669,7 @@ module.exports = {
   deleteCourse,
   updateCourseLessons,
   getPendingCourses,
+  getAdminCourses,
   reviewCourse,
   getPublishedCourses,
   getEnrolledCourse,

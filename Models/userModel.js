@@ -88,7 +88,7 @@ const userSchema = new mongoose.Schema(
       teachingIntroduction: {
         type: String,
         default: ''
-      }
+      },
     }
   },
   { timestamps: true }
