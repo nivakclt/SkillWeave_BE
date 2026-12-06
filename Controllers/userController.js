@@ -1,68 +1,137 @@
-const users = require('../Models/userModel')
-const bcrypt = require("bcryptjs")
-const InstructorApplication = require('../Models/instructorApplicationModel')
-const jwt = require("jsonwebtoken")
 
+const users = require('../Models/userModel')
+const bcrypt = require('bcryptjs')
+const InstructorApplication = require('../Models/instructorApplicationModel')
+const jwt = require('jsonwebtoken')
 const crypto = require('crypto')
 const transporter = require('../config/emailconfig')
 
-// register
-const userRegister = async (req,res)=>{
-    try{
-        const{ name, email, password}= req.body
-        // checking whether all feilds are provided
-        if(!name || !email ||!password ){
-            return res.status(400).json("All Feilds are required")
+// Register
+
+ // Register
+const userRegister = async (req, res) => {
+    try {
+        const { name, email, password, role } = req.body
+
+        // Check required fields
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                message: 'All fields are required'
+            })
         }
-        // checking whether user already exists
-        const existingUser = await users.findOne({email})
-        if(existingUser){
-            return res.status(409).json("User Already Exists")
+
+        // Allow only student and instructor registration
+        const selectedRole = role || 'student'
+
+        if (!['student', 'instructor'].includes(selectedRole)) {
+            return res.status(400).json({
+                message: 'Invalid account type'
+            })
         }
-        // encrypting password
-        const hashedPassword = await bcrypt.hash(password,10)
-        // craeting new user
+
+        // Normalize email
+        const normalizedEmail = email.trim().toLowerCase()
+
+        // Check whether user already exists
+        const existingUser = await users.findOne({
+            email: normalizedEmail
+        })
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: 'User Already Exists'
+            })
+        }
+
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10)
+
+        // Create new user with selected role
         const newUser = new users({
-            name , email , password:hashedPassword , role:'student'
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: selectedRole
         })
-        // saving user to db
+
         await newUser.save()
-        res.status(201).json({
-            message:"Registration Successfull"
+
+        return res.status(201).json({
+            message: 'Registration Successful',
+            user: {
+                id: newUser._id,
+                name: newUser.name,
+                email: newUser.email,
+                role: newUser.role
+            }
         })
-    }
-    catch(err){
+
+    } catch (err) {
         console.log(err)
-        res.status(500).json("Internal Server Error")
+
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        })
     }
 }
 
-// login
-const userLogin = async(req,res)=>{
-    try{
-        const {email,password}=req.body
-        //checking whether all feilds are provided
-        if(!email ||!password){
-            return res.status(400).json("All Feilds are Required")
+
+// Login
+const userLogin = async (req, res) => {
+    try {
+        const { email, password } = req.body
+
+        // Check required fields
+        if (!email || !password) {
+            return res.status(400).json({
+                message: 'All Fields are Required'
+            })
         }
 
-        // checking whether user exists
-        const existingUser = await users.findOne({email})
-        if(!existingUser){
-            return res.status(404).json("User Not Found")
+        // Find user
+        const existingUser = await users.findOne({
+            email: email.trim().toLowerCase()
+        })
+
+        if (!existingUser) {
+            return res.status(404).json({
+                message: 'User Not Found'
+            })
         }
-        
-        // comparing password
-        const isPasswordMatch = await bcrypt.compare(password,existingUser.password)
-        if(!isPasswordMatch){
-            return res.status(401).json("Invalid Password or Email")
+
+        // Prevent password login for social-only accounts
+        if (!existingUser.password) {
+            return res.status(401).json({
+                message: 'This account uses social login. Please sign in using your connected provider.'
+            })
         }
-        // generating JWT token
-        const token = jwt.sign({userId: existingUser._id,role:existingUser.role},
-            process.env.JWT_SECRET,{expiresIn:'1d'}
+
+        // Compare password
+        const isPasswordMatch = await bcrypt.compare(
+            password,
+            existingUser.password
         )
-        // sending response
-        res.status(200).json({message:"Login Successfull",token,
+
+        if (!isPasswordMatch) {
+            return res.status(401).json({
+                message: 'Invalid Password or Email'
+            })
+        }
+
+        // Generate JWT
+        const token = jwt.sign(
+            {
+                userId: existingUser._id,
+                role: existingUser.role
+            },
+            process.env.JWT_SECRET,
+            { expiresIn: '1d' }
+        )
+
+        // Send response
+        return res.status(200).json({
+            message: 'Login Successful',
+            token,
             user: {
                 id: existingUser._id,
                 name: existingUser.name,
@@ -70,29 +139,36 @@ const userLogin = async(req,res)=>{
                 role: existingUser.role
             }
         })
-    }
-    catch(err){
-        console.log(err)
-        res.status(500).json("Internal Server Error")
 
+    } catch (err) {
+        console.log(err)
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        })
     }
 }
 
-// getUserProfile
+// Get User Profile
 const getUserProfile = async (req, res) => {
     try {
         const user = await users.findById(req.user.userId).select('-password')
+
         if (!user) {
-            return res.status(404).json("User Not Found")
+            return res.status(404).json({
+                message: 'User Not Found'
+            })
         }
-        res.status(200).json({
-            message: "Profile Fetched Successfully",
+
+        return res.status(200).json({
+            message: 'Profile Fetched Successfully',
             user
         })
-    }
-    catch (err) {
+
+    } catch (err) {
         console.log(err)
-        res.status(500).json("Internal Server Error")
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        })
     }
 }
 
@@ -115,7 +191,6 @@ const updateUserProfile = async (req, res) => {
             })
         }
 
-        // Validate name
         if (name !== undefined) {
             if (typeof name !== 'string' || !name.trim()) {
                 return res.status(400).json({
@@ -126,7 +201,6 @@ const updateUserProfile = async (req, res) => {
             user.name = name.trim()
         }
 
-        // Validate and update phone
         if (phone !== undefined) {
             if (typeof phone !== 'string' || phone.length > 20) {
                 return res.status(400).json({
@@ -137,7 +211,6 @@ const updateUserProfile = async (req, res) => {
             user.phone = phone.trim()
         }
 
-        // Update location
         if (location !== undefined) {
             if (typeof location !== 'string' || location.length > 100) {
                 return res.status(400).json({
@@ -148,7 +221,6 @@ const updateUserProfile = async (req, res) => {
             user.location = location.trim()
         }
 
-        // Update education
         if (education !== undefined) {
             if (typeof education !== 'string' || education.length > 150) {
                 return res.status(400).json({
@@ -159,7 +231,6 @@ const updateUserProfile = async (req, res) => {
             user.education = education.trim()
         }
 
-        // Update bio
         if (bio !== undefined) {
             if (typeof bio !== 'string' || bio.length > 500) {
                 return res.status(400).json({
@@ -190,79 +261,118 @@ const updateUserProfile = async (req, res) => {
     }
 }
 
+// Forgot Password
+const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body
 
-// forgotPassword
-const forgotPassword = async(req,res)=>{
-    try{
-        const {email}= req.body
-        const user = await users.findOne({email})
-        if(!user){
-            return res.status(404).json("User Not Found")
+        if (!email) {
+            return res.status(400).json({
+                message: 'Email is required'
+            })
         }
-        // Generate Reset Token
+
+        const normalizedEmail = email.trim().toLowerCase()
+
+        const user = await users.findOne({
+            email: normalizedEmail
+        })
+
+        if (!user) {
+            return res.status(404).json({
+                message: 'User Not Found'
+            })
+        }
+
+        // Generate reset token
         const token = crypto.randomBytes(32).toString('hex')
 
-        // Hash Token before storing it in db
-        const hashedToken = crypto.createHash('sha256').update(token).digest('hex')
+        // Hash token before storing
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex')
+
         user.resetPasswordToken = hashedToken
         user.resetPasswordExpires = Date.now() + 15 * 60 * 1000
+
         await user.save()
 
-        // send reset email
+        // Send reset email
         const resetLink = `http://localhost:5173/reset-password/${token}`
+
         await transporter.sendMail({
             from: process.env.EMAIL_USER,
-            to: email,
+            to: normalizedEmail,
             subject: 'SkillWeave Password Reset',
             html: `<h2>Reset Your Password</h2>
                    <p>Click below to reset your password:</p>
                    <a href="${resetLink}">Reset Password</a>
                    <p>This link expires in 15 minutes.</p>`
         })
-        res.status(200).json("Password Reset Link Sent Successfully")
-    }
-    catch(err){
+
+        return res.status(200).json({
+            message: 'Password Reset Link Sent Successfully'
+        })
+
+    } catch (err) {
         console.log(err)
-        return res.status(500).json('Interval server Error')
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        })
     }
 }
 
-//resetPassword
-const resetPassword = async(req,res)=>{
-    try{
-        const {token} = req.params
-        const {password}=req.body
+// Reset Password
+const resetPassword = async (req, res) => {
+    try {
+        const { token } = req.params
+        const { password } = req.body
 
-        // Validate password
-        if(!password || password.length < 8){
-            return res.status(400).json("Password must be atleast 8 characters")
+        if (!password || password.length < 8) {
+            return res.status(400).json({
+                message: 'Password must be at least 8 characters'
+            })
         }
 
-        // Hashed the recoeved token
-        const hashedToken = crypto.createHash('sha256').update(token).digest('hex')
+        // Hash received token
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(token)
+            .digest('hex')
 
-        // Find User with valid token
         const user = await users.findOne({
-            resetPasswordToken:hashedToken,
-            resetPasswordExpires:{$gt:Date.now()}
+            resetPasswordToken: hashedToken,
+            resetPasswordExpires: { $gt: Date.now() }
         })
+
         if (!user) {
-            return res.status(400).json("Invalid or Expired Token")
+            return res.status(400).json({
+                message: 'Invalid or Expired Token'
+            })
         }
+
         // Hash new password
         user.password = await bcrypt.hash(password, 10)
 
         // Clear reset token
         user.resetPasswordToken = undefined
         user.resetPasswordExpires = undefined
+
         await user.save()
-        res.status(200).json("Password Reset Successfully")
-    }
-    catch(err){
+
+        return res.status(200).json({
+            message: 'Password Reset Successfully'
+        })
+
+    } catch (err) {
         console.log(err)
-        return res.status(500).json('Internal Server Error')
+        return res.status(500).json({
+            message: 'Internal Server Error'
+        })
     }
 }
+
 // Get Instructor Profile
 const getInstructorProfile = async (req, res) => {
     try {
@@ -274,7 +384,6 @@ const getInstructorProfile = async (req, res) => {
             })
         }
 
-        // Get the original approved application
         const application = await InstructorApplication.findOne({
             applicant: user._id,
             status: 'approved'
@@ -286,7 +395,6 @@ const getInstructorProfile = async (req, res) => {
             })
         }
 
-        // Initialize profile from the original application if needed
         const profile = user.instructorProfile || {}
 
         if (!profile.teachingDomain) {
@@ -301,19 +409,18 @@ const getInstructorProfile = async (req, res) => {
             await user.save()
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             message: 'Instructor Profile Fetched Successfully',
             user
         })
 
     } catch (error) {
         console.log(error)
-        res.status(500).json({
+        return res.status(500).json({
             message: 'Internal Server Error'
         })
     }
 }
-
 
 // Update Instructor Profile
 const updateInstructorProfile = async (req, res) => {
@@ -353,7 +460,7 @@ const updateInstructorProfile = async (req, res) => {
         }
 
         if (name !== undefined) {
-            if (!name.trim()) {
+            if (typeof name !== 'string' || !name.trim()) {
                 return res.status(400).json({
                     message: 'Name cannot be empty'
                 })
@@ -373,16 +480,18 @@ const updateInstructorProfile = async (req, res) => {
 
         await user.save()
 
-        const updatedUser = await users.findById(user._id).select('-password')
+        const updatedUser = await users
+            .findById(user._id)
+            .select('-password')
 
-        res.status(200).json({
+        return res.status(200).json({
             message: 'Instructor Profile Updated Successfully',
             user: updatedUser
         })
 
     } catch (error) {
         console.log(error)
-        res.status(500).json({
+        return res.status(500).json({
             message: 'Internal Server Error'
         })
     }

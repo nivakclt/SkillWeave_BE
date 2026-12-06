@@ -18,9 +18,18 @@ const userSchema = new mongoose.Schema(
     },
 
     password: {
-      type: String,
-      required: true
-    },
+  type: String,
+  required: false,
+  default: null
+},
+googleId: {
+  type: String,
+  default: null
+},
+githubId: {
+    type: String,
+    default: null
+},
 
     role: {
       type: String,

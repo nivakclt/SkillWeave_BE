@@ -1,6 +1,19 @@
 const express = require('express')
 const router = new express.Router()
 const upload = require('../Middlewares/uploadMiddleware')
+const passport = require('../config/passport')
+const {
+  explainLearningTopic,
+  generatePracticeQuestions,
+  submitPracticeAnswers,chatWithAITutor
+} = require('../Controllers/aiLearningController')
+const {
+    githubAuthCallback
+} = require('../Controllers/githubAuthController')
+const {
+    googleAuthCallback,
+    getOAuthSession
+} = require('../Controllers/googleAuthController')
 const {
   getAllUsers,
   getUserById
@@ -67,6 +80,74 @@ const {
   getMyQuizAttempts,
   getRecoveryInsights
 } = require('../Controllers/quizController')
+
+// Student AI Learning Assistant
+router.post(
+  '/student/ai/explain',
+  authMiddleware,
+  roleMiddleware('student'),
+  explainLearningTopic
+)
+// Student AI Personalized Practice
+router.post(
+  '/student/ai/practice',
+  authMiddleware,
+  roleMiddleware('student'),
+  generatePracticeQuestions
+)
+router.post(
+  '/student/ai/practice/:sessionId/submit',
+  authMiddleware,
+  roleMiddleware('student'),
+  submitPracticeAnswers
+)
+// Student Socratic AI Tutor
+router.post(
+  '/student/ai/tutor',
+  authMiddleware,
+  roleMiddleware('student'),
+  chatWithAITutor
+)
+// ================= GITHUB AUTHENTICATION =================
+
+// GitHub Login and Registration
+router.get(
+    '/auth/github',
+    passport.authenticate('github', {
+        scope: ['user:email'],
+        session: false
+    })
+)
+
+// GitHub callback
+router.get(
+    '/auth/github/callback',
+    passport.authenticate('github', {
+        session: false,
+        failureRedirect: 'http://localhost:5173/login?error=github_auth_failed'
+    }),
+    githubAuthCallback
+)
+// Google OAuth - Login and Registration
+router.get(
+    '/auth/google',
+    passport.authenticate('google', {
+        scope: ['profile', 'email'],
+        session: false
+    })
+)
+
+router.get(
+    '/auth/google/callback',
+    passport.authenticate('google', {
+        session: false,
+        failureRedirect: 'http://localhost:5173/login?error=google_auth_failed'
+    }),
+    googleAuthCallback
+)
+
+// Exchange temporary OAuth cookie for SkillWeave JWT
+router.get('/auth/oauth/session', getOAuthSession)
 // ================= NOTIFICATION ROUTES =================
 
 // Get all notifications

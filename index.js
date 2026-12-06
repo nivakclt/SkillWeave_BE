@@ -1,37 +1,56 @@
-// loads dotenv file contents into process env by default
+
+// Load environment variables
 require('dotenv').config()
+
+// Connect MongoDB
 require('./dbConnect/db')
 
-const express=require('express')
-const cors=require('cors')
+const express = require('express')
+const cors = require('cors')
 const path = require('path')
+const cookieParser = require('cookie-parser')
+const passport = require('./config/passport')
 
+// Create server instance
+const server = express()
 
-// craeting server instance
-const server=express()
+// Configure CORS
+server.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}))
 
-// enabling cors in server
-server.use(cors())
-const router = require('./routes/route')
+// Static files for uploaded course images
+server.use('/uploads', express.static(path.join(__dirname, 'uploads')))
 
-// sevrer upload course images
-server.use('/uploads',express.static(path.join(__dirname, 'uploads')))
-// enabling json middleware
+// JSON middleware
 server.use(express.json())
 
-// configuring router
+// Cookie parser middleware
+server.use(cookieParser())
+
+// Initialize Passport
+server.use(passport.initialize())
+
+// Import routes
+const router = require('./routes/route')
+
+// Configure routes
 server.use(router)
 
-// setting up a port number
-const port=process.env.PORT
+// Global error handling middleware
+server.use((err, req, res, next) => {
+    console.error(err)
 
-// start server to listen client request to that port / available server in internet
-server.listen(port,()=>{
-    console.log(`Server Started at ${port} & waiting for client requests`)
+    res.status(500).json({
+        message: 'Internal Server Error'
+    })
 })
 
-// handling global errrors using application level middleware
-server.use((err,req,res,next)=>{
-    console.log(err)
-    res.status(500).json(err)
+// Port
+const port = process.env.PORT || 3000
+
+// Start server
+server.listen(port, () => {
+    console.log(`Server Started at ${port} & waiting for client requests`)
 })
