@@ -274,14 +274,6 @@ router.get(
   roleMiddleware('instructor'),
   getInstructorDashboard
 )
-// Instructor course management
-router.post(
-  '/instructor/create-course',
-  authMiddleware,
-  roleMiddleware('instructor'),
-  upload.single('thumbnail'),
-  createCourse
-)
 
 router.get(
   '/instructor/courses/:id',
@@ -420,8 +412,6 @@ router.get(
   roleMiddleware('student'),
   getRecoveryInsights
 )
-// Student Profile
-router.get('/profile', authMiddleware, getUserProfile)
 
 router.patch(
   '/profile',
