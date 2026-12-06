@@ -36,7 +36,7 @@ server.use(cookieParser())
 server.use(passport.initialize())
 
 // Import routes
-const router = require('./routes/route')
+const router = require('./Routes/route')
 
 // Configure routes
 server.use(router)
