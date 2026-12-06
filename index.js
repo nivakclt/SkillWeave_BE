@@ -40,6 +40,12 @@ const router = require('./Routes/route')
 
 // Configure routes
 server.use(router)
+server.get('/', (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: 'SkillWeave Backend is Running!'
+    })
+})
 
 // Global error handling middleware
 server.use((err, req, res, next) => {
