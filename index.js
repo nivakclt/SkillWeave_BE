@@ -14,12 +14,16 @@ const passport = require('./config/passport')
 // Create server instance
 const server = express()
 
-// Configure CORS
+// Allowed frontend origins
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:5174',
+    process.env.FRONTEND_URL
+].filter(Boolean)
+
+// Configure CORS - only once
 server.use(cors({
-    origin: [
-        'http://localhost:5173',
-        process.env.FRONTEND_URL
-    ].filter(Boolean),
+    origin: allowedOrigins,
     credentials: true
 }))
 
@@ -38,8 +42,10 @@ server.use(passport.initialize())
 // Import routes
 const router = require('./Routes/route')
 
-// Configure routes
+// Register routes
 server.use(router)
+
+// Backend health check
 server.get('/', (req, res) => {
     res.status(200).json({
         success: true,
