@@ -124,17 +124,18 @@ router.get(
     '/auth/github/callback',
     passport.authenticate('github', {
         session: false,
-        failureRedirect: 'http://localhost:5173/login?error=github_auth_failed'
+        failureRedirect: `${process.env.FRONTEND_URL}/login?error=github_auth_failed`
     }),
     githubAuthCallback
 )
 // Google OAuth - Login and Registration
 router.get(
-    '/auth/google',
+    '/auth/google/callback',
     passport.authenticate('google', {
-        scope: ['profile', 'email'],
-        session: false
-    })
+        session: false,
+        failureRedirect: `${process.env.FRONTEND_URL}/login?error=google_auth_failed`
+    }),
+    googleAuthCallback
 )
 
 router.get(
