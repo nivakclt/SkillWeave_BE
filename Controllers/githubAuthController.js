@@ -6,11 +6,11 @@ const githubAuthCallback = (req, res) => {
     try {
         if (!req.user) {
             return res.redirect(
-                'http://localhost:5173/login?error=github_auth_failed'
+                `${process.env.FRONTEND_URL}/login?error=github_auth_failed`
             )
         }
 
-        // Temporary token for secure session handoff
+        // Create temporary token for secure session handoff
         const handoffToken = jwt.sign(
             { userId: req.user._id },
             process.env.JWT_SECRET,
@@ -20,19 +20,22 @@ const githubAuthCallback = (req, res) => {
         // Store temporary token in HTTP-only cookie
         res.cookie('skillweave_oauth', handoffToken, {
             httpOnly: true,
-            secure: false, // Change to true in production HTTPS
-            sameSite: 'lax',
+            secure: true,
+            sameSite: 'none',
             maxAge: 60 * 1000,
             path: '/'
         })
 
-        return res.redirect('http://localhost:5173/oauth/callback')
+        // Redirect to deployed frontend
+        return res.redirect(
+            `${process.env.FRONTEND_URL}/oauth/callback`
+        )
 
     } catch (error) {
         console.error('GitHub callback error:', error)
 
         return res.redirect(
-            'http://localhost:5173/login?error=github_auth_failed'
+            `${process.env.FRONTEND_URL}/login?error=github_auth_failed`
         )
     }
 }
