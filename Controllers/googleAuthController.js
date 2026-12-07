@@ -7,36 +7,33 @@ const googleAuthCallback = (req, res) => {
     try {
         if (!req.user) {
             return res.redirect(
-                'http://localhost:5173/login?error=google_auth_failed'
+                `${process.env.FRONTEND_URL}/login?error=google_auth_failed`
             )
         }
 
-        // Generate a short-lived handoff token
         const handoffToken = jwt.sign(
             { userId: req.user._id },
             process.env.JWT_SECRET,
             { expiresIn: '1m' }
         )
 
-        // Store the handoff token in an HTTP-only cookie
         res.cookie('skillweave_oauth', handoffToken, {
             httpOnly: true,
-            secure: false, // Use true when deployed with HTTPS
-            sameSite: 'lax',
+            secure: true,
+            sameSite: 'none',
             maxAge: 60 * 1000,
             path: '/'
         })
 
-        // Redirect to the frontend callback page
         return res.redirect(
-            'http://localhost:5173/oauth/callback'
+            `${process.env.FRONTEND_URL}/oauth/callback`
         )
 
     } catch (error) {
         console.error('Google callback error:', error)
 
         return res.redirect(
-            'http://localhost:5173/login?error=google_auth_failed'
+            `${process.env.FRONTEND_URL}/login?error=google_auth_failed`
         )
     }
 }
@@ -54,11 +51,11 @@ const getOAuthSession = async (req, res) => {
 
         // Remove the temporary cookie
         res.clearCookie('skillweave_oauth', {
-            httpOnly: true,
-            secure: false,
-            sameSite: 'lax',
-            path: '/'
-        })
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+    path: '/'
+})
 
         // Verify the temporary token
         const decoded = jwt.verify(
