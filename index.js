@@ -21,7 +21,6 @@ const allowedOrigins = [
     process.env.FRONTEND_URL
 ].filter(Boolean)
 
-// Configure CORS - only once
 server.use(cors({
     origin: allowedOrigins,
     credentials: true
